@@ -126,7 +126,7 @@ function start(rand) { // rand = true: new random questions every time; false: t
   const r = rng(rand ? Math.random() + ":" + Date.now() : seed);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   Library.load().catch(() => {}); // ready for misspelled answers
-  round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short }));
+  round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short, common: q.common }));
   daily = !rand && seed === today(); bestTier = []; answered = []; // only today's seeded game counts for the streak
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
@@ -189,7 +189,7 @@ async function submit() { // look the answer up on Wikipedia
     if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)), v);
     if (found.includes(r.title)) return bad(t("dup"));
     found.push(r.title); (answered[qi] = answered[qi] || []).push(r.title); Library.found(r.title);
-    const T = tierFor(r.views), c = T.color;
+    const T = tierFor((Q.common || []).includes(r.title) ? Infinity : r.views), c = T.color; // too obvious = lowest tier
     if (!bestTier[qi] || T.points > bestTier[qi].points) bestTier[qi] = T; // rarest answer of this question
     $("chips").insertAdjacentHTML("beforeend",
       `<span style="border-color:${c}99;background:${c}22">${safe(r.title)} <b style="color:${c}">+${T.points}</b> <i>${T.code}</i></span>`);

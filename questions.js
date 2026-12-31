@@ -2,6 +2,7 @@
    en       : question shown in English
    ko       : question shown in Korean
    lib      : optional, where library.js finds examples for this question
+   common   : optional, answers too obvious to be rare (Wikipedia page titles). They always get the lowest points
    keywords : what the player's Wikipedia page must contain. ALL keywords must be found.
               The text searched = page title + short description + intro paragraph + visible categories.
                 "a|b|c"  -> a string: matches if ANY of a, b, c appears (case-insensitive, partial words ok)
@@ -113,7 +114,7 @@ window.PHYSILLION_QUESTIONS = [
                /elementary particle|subatomic|quasiparticle|composite particle|hypothetical (elementary |particle)|standard model|\b(bosons|fermions|leptons|quarks|hadrons|mesons|baryons|nucleons|quasiparticles)\b/i] },
   { en: "Name a chemical element (or its symbol)", ko: "화학 원소 이름 또는 기호 대기", short: ELEMENTS, lib: { cat: "elem" },
     keywords: [/\bis (a|the) [^.\n]{0,30}chemical element|(^|\n)chemical elements\b/i, "atomic number"] },
-  { en: "Name a state or phase of matter", ko: "물질의 상태 이름 대기", lib: { cat: "state" },
+  { en: "Name a state or phase of matter", ko: "물질의 상태 이름 대기", common: ["Solid", "Liquid", "Gas"], lib: { cat: "state" },
     keywords: [/states? of matter|phases? of matter|condensed matter|phases of|exotic matter/i, "matter|material|liquid|solid|gas"] },
 
   // laws and ideas
