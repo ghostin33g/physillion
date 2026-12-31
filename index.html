@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b18">
 <title>Physillion</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.wikipedia.org https://wikimedia.org; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="style.css?v=1.7">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.wikipedia.org https://wikimedia.org https://hwzvscwciiguukwohkvy.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="style.css?v=1.8">
 </head>
 <body data-s="home">
 <div id="map"></div>
@@ -22,6 +22,7 @@
     <button class="ghost snd"></button>
     <button class="ghost" id="info" data-i="info"></button>
     <button class="ghost" id="libbtn" data-i="library"></button>
+    <button class="ghost" id="lbbtn" data-i="lb"></button>
     <button class="ghost" id="login"></button>
     <select id="lang" class="ghost" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select>
   </div>
@@ -51,6 +52,11 @@
   <h2 data-i="final"></h2>
   <div id="final">0</div>
   <p id="reach"></p>
+  <div id="post" hidden>
+    <div id="postform" class="row"><input id="pname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Nickname"><button id="postgo" data-i="lbpost"></button></div>
+    <p id="postmsg" role="status"></p>
+    <button id="lbsee" class="ghost" data-i="lb"></button>
+  </div>
   <pre id="sharetext"></pre>
   <div class="row">
     <button id="shareBtn" class="ghost" data-i="share"></button>
@@ -87,6 +93,16 @@
   </div>
 </div>
 
+<div id="board" hidden>
+  <div class="card">
+    <h2 data-i="lb"></h2>
+    <div class="row"><button id="lbday" class="ghost" data-i="lbdaily"></button><button id="lball" class="ghost" data-i="lbrandom"></button></div>
+    <p id="lbn"></p>
+    <ol id="lbrows"></ol>
+    <button id="lbclose" data-i="got"></button>
+  </div>
+</div>
+
 <div id="loginbox" hidden>
   <div class="card">
     <h2 data-i="loginT"></h2>
@@ -97,17 +113,18 @@
   </div>
 </div>
 
-<script src="version.js?v=1.7"></script>
-<script src="questions.js?v=1.7"></script>
-<script src="rarity.js?v=1.7"></script>
-<script src="wiki.js?v=1.7"></script>
-<script src="account.js?v=1.7"></script>
-<script src="lang.js?v=1.7"></script>
-<script src="backgrounds.js?v=1.7"></script>
-<script src="characters.js?v=1.7"></script>
-<script src="bubbles.js?v=1.7"></script>
-<script src="critters.js?v=1.7"></script>
-<script src="game.js?v=1.7"></script>
-<script src="library.js?v=1.7"></script>
+<script src="version.js?v=1.8"></script>
+<script src="questions.js?v=1.8"></script>
+<script src="rarity.js?v=1.8"></script>
+<script src="wiki.js?v=1.8"></script>
+<script src="account.js?v=1.8"></script>
+<script src="lang.js?v=1.8"></script>
+<script src="backgrounds.js?v=1.8"></script>
+<script src="characters.js?v=1.8"></script>
+<script src="bubbles.js?v=1.8"></script>
+<script src="critters.js?v=1.8"></script>
+<script src="game.js?v=1.8"></script>
+<script src="library.js?v=1.8"></script>
+<script src="board.js?v=1.8"></script>
 </body>
 </html>

@@ -138,7 +138,7 @@ function start(rand) { // rand = true: new random questions every time; false: t
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   Library.load().catch(() => {}); // ready for misspelled answers
   round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short, common: q.common, tiers: q.tiers }));
-  daily = !rand && seed === today(); bestTier = []; answered = []; // only today's seeded game counts for the streak
+  daily = !rand && seed === today(); ranked = rand || daily; bestTier = []; answered = []; // only today's seeded game counts for the streak
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
 function ask() {
@@ -178,7 +178,7 @@ function advance() {
   if (++qi >= round.length) {
     $("final").textContent = score;
     $("reach").textContent = t("reach").replace("{n}", stage + 1).replace("{s}", t("stages")[stage]);
-    show("end"); beep(880, .4); endScreen(); myAnswers(); Library.examples(round, answered); return;
+    show("end"); beep(880, .4); endScreen(); myAnswers(); Board.end(ranked ? { board: daily ? "daily" : "random", day: daily ? seed : null, score } : null); Library.examples(round, answered); return;
   }
   ask();
 }
@@ -252,7 +252,7 @@ $("info").onclick = () => $("modal").hidden = false;
 $("close").onclick = () => $("modal").hidden = true;
 
 /* ---------- Accounts, streak and sharing ---------- */
-let daily = false, bestTier = [], answered = []; // answered[i] = titles found in question i
+let ranked = false, daily = false, bestTier = [], answered = []; // answered[i] = titles found in question i
 const today = () => new Date().toISOString().slice(0, 10); // UTC day, same as the seed
 function renderAcct() {
   const u = Account.user(); $("login").textContent = t(u ? "logout" : "login");

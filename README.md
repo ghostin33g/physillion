@@ -14,6 +14,7 @@ This is an expanded version of the original [Physillion](https://github.com/Phys
 - Up to 5 answers per question. The best one counts in full, the next ones for less, and each one adds 5 seconds
 - A one-line fact from Wikipedia after every right answer
 - **Play** gives new random questions every time. **Daily** is the same set for everyone that day
+- An online leaderboard for the daily game and for all-time bests, kept in a free Supabase database
 - "You could have said" examples at the end of each game
 - Fixes: speech bubbles now appear, the last background loads, and the "alpha" question checks for alpha
 
@@ -36,6 +37,7 @@ In the repository, go to **Settings > Pages**, choose **Deploy from a branch**, 
 | `bubbles.js` | Speech bubble lines for each stage |
 | `library.js`, `library-data.js` | The library |
 | `wiki.js` | Checks answers with Wikipedia |
+| `board.js` | The online leaderboard |
 | `lang.js` | English and Korean text |
 
 ## Credits and license

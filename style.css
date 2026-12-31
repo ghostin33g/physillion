@@ -183,3 +183,18 @@ html[lang="ko"] .bubble{word-break:keep-all}
 #could h3{margin-bottom:.4rem}#could p+p{margin-top:.5rem}#could b{font-weight:600}
 #end>*{flex-shrink:0}
 body[data-s=end] #ruler{background:#070b18f2}
+
+/* Leaderboard */
+#board{position:fixed;inset:0;z-index:21;background:#000a;display:grid;place-items:center;padding:1rem}
+#board .card{width:min(460px,100%);height:min(88dvh,720px);background:#070b18f2}
+#lbn,#postmsg{color:var(--dim);font-size:.9rem;margin:0}
+#board .ghost[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#lbrows{list-style:none;padding:0;margin:0;flex:1;min-height:0;overflow-y:auto;text-align:left}
+#lbrows li{display:flex;gap:.7rem;padding:.5em .6em;border-top:1px solid #ffffff1c}
+#lbrows span{width:2.2em;color:var(--dim)}#lbrows b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lbrows em{font-style:normal;font-weight:800;color:var(--acc)}#lbrows .me{background:#ffb54722;border-radius:10px}
+#post{display:flex;flex-direction:column;align-items:center;gap:.6rem;width:min(420px,100%)}
+#postform{flex-wrap:nowrap;width:100%}
+#pname{flex:1;min-width:0;padding:.6em .9em;border-radius:12px;border:2px solid #ffffff30;background:#0006;color:var(--ink);font-size:16px;user-select:text;-webkit-user-select:text}
+#pname:focus{outline:0;border-color:var(--acc)}
+#postgo,#lbclose{border:0;border-radius:12px;background:var(--acc);color:#1a1100;font-weight:700;padding:.6em 1.2em;white-space:nowrap}#postgo:disabled{opacity:.5}
