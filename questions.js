@@ -6,6 +6,21 @@
               The text searched = page title + short description + intro paragraph + visible categories.
                 "a|b|c"  -> a string: matches if ANY of a, b, c appears (case-insensitive, partial words ok)
                 /regex/i -> a regular expression (do not use the g flag) */
+// Chemical symbols: for a question with  short: ELEMENTS  the player may type the symbol (Au) instead of the name (Gold).
+const ELEMENTS = {
+  H: "Hydrogen", He: "Helium", Li: "Lithium", Be: "Beryllium", B: "Boron", C: "Carbon", N: "Nitrogen", O: "Oxygen", F: "Fluorine", Ne: "Neon",
+  Na: "Sodium", Mg: "Magnesium", Al: "Aluminium", Si: "Silicon", P: "Phosphorus", S: "Sulfur", Cl: "Chlorine", Ar: "Argon", K: "Potassium", Ca: "Calcium",
+  Sc: "Scandium", Ti: "Titanium", V: "Vanadium", Cr: "Chromium", Mn: "Manganese", Fe: "Iron", Co: "Cobalt", Ni: "Nickel", Cu: "Copper", Zn: "Zinc",
+  Ga: "Gallium", Ge: "Germanium", As: "Arsenic", Se: "Selenium", Br: "Bromine", Kr: "Krypton", Rb: "Rubidium", Sr: "Strontium", Y: "Yttrium", Zr: "Zirconium",
+  Nb: "Niobium", Mo: "Molybdenum", Tc: "Technetium", Ru: "Ruthenium", Rh: "Rhodium", Pd: "Palladium", Ag: "Silver", Cd: "Cadmium", In: "Indium", Sn: "Tin",
+  Sb: "Antimony", Te: "Tellurium", I: "Iodine", Xe: "Xenon", Cs: "Caesium", Ba: "Barium", La: "Lanthanum", Ce: "Cerium", Pr: "Praseodymium", Nd: "Neodymium",
+  Pm: "Promethium", Sm: "Samarium", Eu: "Europium", Gd: "Gadolinium", Tb: "Terbium", Dy: "Dysprosium", Ho: "Holmium", Er: "Erbium", Tm: "Thulium", Yb: "Ytterbium",
+  Lu: "Lutetium", Hf: "Hafnium", Ta: "Tantalum", W: "Tungsten", Re: "Rhenium", Os: "Osmium", Ir: "Iridium", Pt: "Platinum", Au: "Gold", Hg: "Mercury (element)",
+  Tl: "Thallium", Pb: "Lead", Bi: "Bismuth", Po: "Polonium", At: "Astatine", Rn: "Radon", Fr: "Francium", Ra: "Radium", Ac: "Actinium", Th: "Thorium",
+  Pa: "Protactinium", U: "Uranium", Np: "Neptunium", Pu: "Plutonium", Am: "Americium", Cm: "Curium", Bk: "Berkelium", Cf: "Californium", Es: "Einsteinium", Fm: "Fermium",
+  Md: "Mendelevium", No: "Nobelium", Lr: "Lawrencium", Rf: "Rutherfordium", Db: "Dubnium", Sg: "Seaborgium", Bh: "Bohrium", Hs: "Hassium", Mt: "Meitnerium", Ds: "Darmstadtium",
+  Rg: "Roentgenium", Cn: "Copernicium", Nh: "Nihonium", Fl: "Flerovium", Mc: "Moscovium", Lv: "Livermorium", Ts: "Tennessine", Og: "Oganesson"
+};
 window.PHYSILLION_QUESTIONS = [
   { en: "Name a physicist born before 17th century", ko: "17세기 이전에 태어난 물리학자 이름 대기", lib: { born: [-3000, 1600] },
     keywords: ["physicist|natural philosopher",/\b(?:1[0-5]\d\ds?|1600|\d{1,3}s?) births\b|\b(?:1st|2nd|3rd|[4-9]th|1[0-6]th)-century births\b|\bBC births\b/i] },   // "1879 births" category
@@ -96,7 +111,7 @@ window.PHYSILLION_QUESTIONS = [
   { en: "Name a particle", ko: "입자 이름 대기", lib: { cat: "part" },
     keywords: [/\b(particles?|quasiparticles?|bosons?|fermions?|leptons?|quarks?|hadrons?|mesons?|baryons?)\b/i,
                /elementary particle|subatomic|quasiparticle|composite particle|hypothetical (elementary |particle)|standard model|\b(bosons|fermions|leptons|quarks|hadrons|mesons|baryons|nucleons|quasiparticles)\b/i] },
-  { en: "Name a chemical element", ko: "화학 원소 이름 대기", lib: { cat: "elem" },
+  { en: "Name a chemical element (or its symbol)", ko: "화학 원소 이름 또는 기호 대기", short: ELEMENTS, lib: { cat: "elem" },
     keywords: [/\bis (a|the) [^.\n]{0,30}chemical element|(^|\n)chemical elements\b/i, "atomic number"] },
   { en: "Name a state or phase of matter", ko: "물질의 상태 이름 대기", lib: { cat: "state" },
     keywords: [/states? of matter|phases? of matter|condensed matter|phases of|exotic matter/i, "matter|material|liquid|solid|gas"] },

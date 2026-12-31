@@ -9,6 +9,7 @@ This is an expanded version of the original [Physillion](https://github.com/Phys
 - 51 questions (up from 23), all in English and Korean
 - 37 characters (up from 6), on all 10 stages
 - A searchable library of 6,354 physicists and 2,471 other entries, with a star on the ones you have found
+- Chemical elements can be answered with just the symbol, such as `Au` for gold
 - "You could have said" examples at the end of each game
 - Fixes: speech bubbles now appear, the last background loads, and the "alpha" question checks for alpha
 

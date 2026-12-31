@@ -117,7 +117,7 @@ function start(rand) { // rand = true: completely random questions, ignores the 
   if (!pool.length) return alert("No questions found. Check questions.js");
   const r = rng(rand ? Math.random() + ":" + Date.now() : seed);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  round = pool.slice(0, CFG.perRound).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib }));
+  round = pool.slice(0, CFG.perRound).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short }));
   daily = !rand && seed === today(); bestTier = []; answered = []; // only today's seeded game counts for the streak
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
@@ -170,7 +170,8 @@ async function submit() { // look the answer up on Wikipedia
   el.value = ""; busy = true; const myQ = qi;
   say(t("check"), "", true);
   try {
-    const r = await Wiki.check(v, round[qi].keywords);
+    const short = round[qi].short || {}, key = Object.keys(short).find(k => k.toLowerCase() === v.toLowerCase()); // "Au" -> "Gold"
+    const r = await Wiki.check(key ? short[key] : v, round[qi].keywords);
     if (qi !== myQ) return;
     if (r.status === "none") return bad(t("nopage"));
     if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)));
