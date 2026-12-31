@@ -3,6 +3,7 @@
    ko       : question shown in Korean
    lib      : optional, where library.js finds examples for this question
    common   : optional, answers too obvious to be rare (Wikipedia page titles). They always get the lowest points
+   tiers    : optional, needs short: fixed points for each symbol
    keywords : what the player's Wikipedia page must contain. ALL keywords must be found.
               The text searched = page title + short description + intro paragraph + visible categories.
                 "a|b|c"  -> a string: matches if ANY of a, b, c appears (case-insensitive, partial words ok)
@@ -21,6 +22,15 @@ const ELEMENTS = {
   Pa: "Protactinium", U: "Uranium", Np: "Neptunium", Pu: "Plutonium", Am: "Americium", Cm: "Curium", Bk: "Berkelium", Cf: "Californium", Es: "Einsteinium", Fm: "Fermium",
   Md: "Mendelevium", No: "Nobelium", Lr: "Lawrencium", Rf: "Rutherfordium", Db: "Dubnium", Sg: "Seaborgium", Bh: "Bohrium", Hs: "Hassium", Mt: "Meitnerium", Ds: "Darmstadtium",
   Rg: "Roentgenium", Cn: "Copernicium", Nh: "Nihonium", Fl: "Flerovium", Mc: "Moscovium", Lv: "Livermorium", Ts: "Tennessine", Og: "Oganesson"
+};
+// Points for elements (tier codes from rarity.js), from the ones everybody says to the ones hardly anybody remembers or looks up.
+const ELEMENT_TIERS = {
+  U: "H He C N O F Ne Na Mg Al Si P S Cl K Ca Ti Fe Ni Cu Zn Ag Sn I Pt Au Hg Pb U Og",
+  R: "Li Be B Ar Cr Mn Co As Se Br Kr Pd Sb Xe W Os Ir Bi Rn Ra Pu",
+  L: "V Ga Ge Sr Zr Mo Tc Rh Cd Te Cs Ba Ta Tl Po At Fr Th Mc Ts",
+  F: "Sc Rb Y Nb Ru In Nd Pm Gd Hf Re Ac Pa Np Am Cm Cf Es Nh Fl Lv",
+  M: "La Ce Pr Sm Eu Dy Ho Yb Lu Lr Rg Cn",
+  O: "Tb Er Tm Bk Fm Md No Rf Db Sg Bh Hs Mt Ds"
 };
 window.PHYSILLION_QUESTIONS = [
   { en: "Name a physicist born before 17th century", ko: "17세기 이전에 태어난 물리학자 이름 대기", lib: { born: [-3000, 1600] },
@@ -112,7 +122,7 @@ window.PHYSILLION_QUESTIONS = [
   { en: "Name a particle", ko: "입자 이름 대기", lib: { cat: "part" },
     keywords: [/\b(particles?|quasiparticles?|bosons?|fermions?|leptons?|quarks?|hadrons?|mesons?|baryons?)\b/i,
                /elementary particle|subatomic|quasiparticle|composite particle|hypothetical (elementary |particle)|standard model|\b(bosons|fermions|leptons|quarks|hadrons|mesons|baryons|nucleons|quasiparticles)\b/i] },
-  { en: "Name a chemical element (or its symbol)", ko: "화학 원소 이름 또는 기호 대기", short: ELEMENTS, lib: { cat: "elem" },
+  { en: "Name a chemical element (or its symbol)", ko: "화학 원소 이름 또는 기호 대기", short: ELEMENTS, tiers: ELEMENT_TIERS, lib: { cat: "elem" },
     keywords: [/\bis (a|the) [^.\n]{0,30}chemical element|(^|\n)chemical elements\b/i, "atomic number"] },
   { en: "Name a state or phase of matter", ko: "물질의 상태 이름 대기", common: ["Solid", "Liquid", "Gas"], lib: { cat: "state" },
     keywords: [/states? of matter|phases? of matter|condensed matter|phases of|exotic matter/i, "matter|material|liquid|solid|gas"] },

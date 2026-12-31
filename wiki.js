@@ -17,6 +17,7 @@ const Wiki = (() => {
   const PROPS = { prop: "extracts|categories|pageprops|langlinks", exintro: 1, explaintext: 1, exlimit: "max",
     cllimit: "max", clshow: "!hidden", ppprop: "disambiguation|wikibase-shortdesc", lllang: "en", lllimit: 1 };
 
+  const listing = p => "disambiguation" in (p.pageprops || {}); // a page that only lists meanings (Wikipedia marks it with an EMPTY value)
   async function api(host, params) {
     const u = `https://${host}/w/api.php?` + new URLSearchParams({ action: "query", format: "json", formatversion: 2,
       origin: "*", redirects: 1, ...PROPS, ...params });
@@ -41,9 +42,9 @@ const Wiki = (() => {
   async function pages(text) { // candidate English pages for what was typed
     const k = norm(text); if (cache.has(k)) return cache.get(k);
     const ko = /[가-힣]/.test(text), host = ko ? KO : EN, q = text.replace(/\|/g, " ").slice(0, 100);
-    let c = (await api(host, { titles: q })).filter(p => !p.pageprops?.disambiguation);
+    let c = (await api(host, { titles: q })).filter(p => !listing(p));
     if (!c.length) c = (await api(host, { generator: "search", gsrsearch: q, gsrlimit: 5 }))
-      .filter(p => !p.pageprops?.disambiguation && close(q, p.title)).sort((a, b) => a.index - b.index);
+      .filter(p => !listing(p) && close(q, p.title)).sort((a, b) => a.index - b.index);
     if (ko) { const en = c.map(p => p.langlinks?.[0]?.title).filter(Boolean);
       c = en.length ? await api(EN, { titles: en.join("|") }) : []; }
     cache.set(k, c); return c;
@@ -88,7 +89,7 @@ const Wiki = (() => {
   async function pick(titles, keys) { // first of these pages that fits the category
     if (!titles.length) return null;
     const ps = await api(EN, { titles: titles.join("|") });
-    const p = titles.map(x => ps.find(p => p.title === x)).find(p => p && !p.pageprops?.disambiguation && fits(p, keys));
+    const p = titles.map(x => ps.find(p => p.title === x)).find(p => p && !listing(p) && fits(p, keys));
     return p ? { status: "ok", title: p.title, views: await views(p.title) } : null;
   }
   async function similar(text, keys, max) { // Wikipedia's own typo-tolerant title search, for answers the library does not have
@@ -101,7 +102,7 @@ const Wiki = (() => {
     const good = [];
     for (let i = 0; i < list.length; i += 20) {
       const part = list.slice(i, i + 20), ps = await api(EN, { titles: part.map(x => x.title).join("|") });
-      good.push(...part.filter(x => ps.some(p => p.title === x.title && !p.pageprops?.disambiguation && fits(p, x.keys))));
+      good.push(...part.filter(x => ps.some(p => p.title === x.title && !listing(p) && fits(p, x.keys))));
     }
     return good;
   }

@@ -23,6 +23,15 @@ const t = k => I18N[lang][k];
 /* ---------- Popularity (average monthly Wikipedia views) -> rarity tier (thresholds in rarity.js) ---------- */
 const tierFor = v => Object.values(TIERS).sort((a, b) => b.minViews - a.minViews).find(x => v >= x.minViews);
 
+function rarity(title, views, q) { // the tier of a right answer
+  const low = (a, b) => b && b.points < a.points ? b : a;
+  if ((q.common || []).includes(title)) return tierFor(Infinity); // too obvious
+  const s = q.tiers && Object.keys(q.short).find(k => q.short[k] === title), c = s && Object.keys(q.tiers).find(k => q.tiers[k].split(" ").includes(s));
+  if (c) return TIERS[c];
+  const e = Library.entry(title), k = e && (window.PHYSILLION_KNOWN || {})[e.who ? "people" : "things"], m = k && k.find(x => e.fame >= x[0]);
+  return low(tierFor(views), m && TIERS[m[1]]);
+}
+
 /* ---------- Seeded random: the DAILY game has the same questions for everyone on the same day ---------- */
 function rng(str) {
   let h = 1779033703 ^ str.length;
@@ -126,7 +135,7 @@ function start(rand) { // rand = true: new random questions every time; false: t
   const r = rng(rand ? Math.random() + ":" + Date.now() : seed);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   Library.load().catch(() => {}); // ready for misspelled answers
-  round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short, common: q.common }));
+  round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short, common: q.common, tiers: q.tiers }));
   daily = !rand && seed === today(); bestTier = []; answered = []; // only today's seeded game counts for the streak
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
@@ -182,14 +191,17 @@ async function submit() { // look the answer up on Wikipedia
   say(t("check"), "", true);
   try {
     const short = Q.short || {}, key = Object.keys(short).find(k => k.toLowerCase() === v.toLowerCase()); // "Au" -> "Gold"
-    let r = await Wiki.check(key ? short[key] : v, Q.keywords);
+    await Promise.race([Library.load().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]); // names and points need the library
+    const known = key ? short[key] : Library.exact(v, Q);
+    let r = await Wiki.check(known || v, Q.keywords);
+    if (known && !key && r.status !== "ok") r = await Wiki.check(v, Q.keywords);
     if (r.status !== "ok" && !key) r = await Library.rescue(v, Q, r); // small spelling mistakes are fine
     if (qi !== myQ) return;
     if (r.status === "none") return bad(t("nopage"), v);
     if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)), v);
     if (found.includes(r.title)) return bad(t("dup"));
     found.push(r.title); (answered[qi] = answered[qi] || []).push(r.title); Library.found(r.title);
-    const T = tierFor((Q.common || []).includes(r.title) ? Infinity : r.views), c = T.color; // too obvious = lowest tier
+    const T = rarity(r.title, r.views, Q), c = T.color;
     if (!bestTier[qi] || T.points > bestTier[qi].points) bestTier[qi] = T; // rarest answer of this question
     $("chips").insertAdjacentHTML("beforeend",
       `<span style="border-color:${c}99;background:${c}22">${safe(r.title)} <b style="color:${c}">+${T.points}</b> <i>${T.code}</i></span>`);

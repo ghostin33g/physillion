@@ -27,6 +27,7 @@ const Library = (() => {
       document.head.appendChild(s);
     });
   }
+  const entry = title => (all || []).find(e => e.title === title);
   function match(l) { // lib: {...} of a question -> entries, most famous first
     if (!l || !all) return [];
     if (l.list) return l.list.split("|").map(n => all.find(e => !e.who && (e.title === n || e.name === n)) || { name: n.replace(/ \(.*/, ""), title: n, desc: "", fame: 0 });
@@ -62,6 +63,9 @@ const Library = (() => {
     const part = e.who ? [w.slice(-1)[0], w.slice(-2).join(" ")] : TAIL.test(e.name) ? [e.name.replace(TAIL, "")] : [];
     return e.keys = { own: own.map(Wiki.plain), any: [...new Set([...own, ...part].map(Wiki.plain))] };
   }
+  function exact(text, q) { // "Europa" in the moon question means Europa (moon): the page title of that entry, or undefined
+    const a = Wiki.plain(text); return a ? match(q.lib).find(e => names(e).own.includes(a))?.title : undefined;
+  }
   async function rescue(text, q, r) { // r = what Wikipedia said to the text as typed; returns a better result if there is one
     const a = Wiki.plain(text); if (a.length < 3 || /[가-힣]/.test(text)) return r;
     try { await load(); } catch (e) {}
@@ -91,5 +95,5 @@ const Library = (() => {
   $("libclose").onclick = () => $("library").hidden = true;
   $("libfind").oninput = $("libpick").onchange = $("libmine").onchange = () => { shown = PAGE; draw(); };
   $("libmore").onclick = () => { shown += PAGE; draw(); };
-  return { found, examples, match, load, rescue };
+  return { found, examples, match, load, rescue, entry, exact };
 })();
