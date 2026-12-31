@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<title>Physillion</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.wikipedia.org https://wikimedia.org; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-s="home">
+<div id="map"></div>
+
+<main id="home" class="screen">
+  <h1>Phys<span>illion</span></h1>
+  <p class="tag" data-i="tag"></p>
+  <div class="playrow">
+    <button id="play" data-i="play"></button>
+    <button id="rand" data-i="random"></button>
+  </div>
+  <div class="row">
+    <button class="ghost snd"></button>
+    <button class="ghost" id="info" data-i="info"></button>
+    <button class="ghost" id="libbtn" data-i="library"></button>
+    <button class="ghost" id="login"></button>
+    <select id="lang" class="ghost" aria-label="Language"><option value="en">English</option><option value="ko">한국어</option></select>
+  </div>
+  <p class="seed" id="seed"></p>
+  <p class="seed" id="who"></p>
+</main>
+
+<section id="game" class="screen">
+  <header class="hud">
+    <span id="qn"></span>
+    <span><em data-i="time"></em><b id="timer"></b></span>
+    <span><em data-i="scores"></em><b id="score">0</b></span>
+    <button class="ghost snd"></button>
+  </header>
+  <div class="card">
+    <h2 id="prompt"></h2>
+    <div class="bar"><i id="tbar"></i></div>
+    <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="gain"></div>
+    <div id="chips"></div>
+    <button id="next"></button>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <h2 data-i="final"></h2>
+  <div id="final">0</div>
+  <p id="reach"></p>
+  <pre id="sharetext"></pre>
+  <div class="row">
+    <button id="shareBtn" class="ghost" data-i="share"></button>
+    <button id="copyBtn" class="ghost" data-i="copy"></button>
+    <a id="xBtn" class="ghost" data-i="shareX" target="_blank" rel="noopener"></a>
+  </div>
+  <p id="streakEnd"></p>
+  <button id="again" data-i="again"></button>
+  <div id="could"></div>
+</section>
+
+<footer id="ruler"></footer>
+
+<small id="ver"></small>
+
+<div id="modal" hidden>
+  <div class="card">
+    <h2 data-i="how"></h2>
+    <p data-i="h1"></p><p data-i="h2"></p><p data-i="h3"></p><p data-i="h4"></p>
+    <button id="close" data-i="got"></button>
+  </div>
+</div>
+
+<div id="library" hidden>
+  <div class="card">
+    <h2 data-i="library"></h2>
+    <p id="libn"></p>
+    <input id="libfind" type="search" autocomplete="off" spellcheck="false" aria-label="Search">
+    <select id="libpick" class="ghost" aria-label="Category"></select>
+    <label><input type="checkbox" id="libmine"> <span data-i="libmine"></span></label>
+    <ul id="librows"></ul>
+    <div class="row"><button id="libmore" class="ghost" data-i="libmore"></button><button id="libclose" data-i="got"></button></div>
+  </div>
+</div>
+
+<div id="loginbox" hidden>
+  <div class="card">
+    <h2 data-i="loginT"></h2>
+    <p data-i="loginP"></p>
+    <input id="uname" maxlength="20" autocomplete="nickname" spellcheck="false">
+    <button id="loginGo" data-i="loginGo"></button>
+    <button id="loginX" class="ghost" data-i="cancel"></button>
+  </div>
+</div>
+
+<script src="version.js"></script>
+<script src="questions.js"></script>
+<script src="rarity.js"></script>
+<script src="wiki.js"></script>
+<script src="account.js"></script>
+<script src="lang.js"></script>
+<script src="backgrounds.js"></script>
+<script src="characters.js"></script>
+<script src="bubbles.js"></script>
+<script src="critters.js"></script>
+<script src="game.js"></script>
+<script src="library.js"></script>
+</body>
+</html>
