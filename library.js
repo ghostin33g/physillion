@@ -63,6 +63,12 @@ const Library = (() => {
     const part = e.who ? [w.slice(-1)[0], w.slice(-2).join(" ")] : TAIL.test(e.name) ? [e.name.replace(TAIL, "")] : [];
     return e.keys = { own: own.map(Wiki.plain), any: [...new Set([...own, ...part].map(Wiki.plain))] };
   }
+  const people = q => !!q.lib && !q.lib.cat && !q.lib.name && !q.lib.list;
+  const FROM = /^(de|da|di|du|del|della|der|den|des|le|la|van|von|ter|ten|el|al|ibn|bin|zu)$/i;
+  function surnameOnly(text, title, q) { // "Smith" or "de Broglie" for a person whose name is longer
+    const w = text.trim().split(/\s+/), full = title.replace(/\s*\([^)]*\)$/, "").split(" ");
+    return people(q) && full.length > 1 && (w.length === 1 || FROM.test(w[0])) && Wiki.plain(text) !== Wiki.plain(full.join(""));
+  }
   function exact(text, q) { // "Europa" in the moon question means Europa (moon): the page title of that entry, or undefined
     const a = Wiki.plain(text); return a ? match(q.lib).find(e => names(e).own.includes(a))?.title : undefined;
   }
@@ -95,5 +101,5 @@ const Library = (() => {
   $("libclose").onclick = () => $("library").hidden = true;
   $("libfind").oninput = $("libpick").onchange = $("libmine").onchange = () => { shown = PAGE; draw(); };
   $("libmore").onclick = () => { shown += PAGE; draw(); };
-  return { found, examples, match, load, rescue, entry, exact };
+  return { found, examples, match, load, rescue, entry, exact, surnameOnly };
 })();

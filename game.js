@@ -1,12 +1,14 @@
 /* ---------- Settings (tweak freely) ---------- */
 const CFG = {
   perRound: 7, seconds: 25,
-  max: 8000,                                      // score range 0..max
+  max: 14000,                                     // score at the end of the ruler (the last stage); a great game can go beyond it
+  worth: [1, .5, .25, .1, .1],                    // your best answer to a question counts in full, the 2nd best half, ... then the question is full
+  surname: { points: 400, fame: 110 },            // a surname alone is enough up to this many points, or for people with a page in this many languages
   zoom: 3,                                        // how much closer the next scene starts (it zooms out from this to 1)
-  afterAnswer: 3,                                 // seconds left on the timer after each correct answer
-  autoNextMs: 1000,                               // auto "Next" after a question ends
+  bonus: 5,                                       // seconds added by each correct answer (never above the starting time)
+  autoNextMs: 1000, readMs: 3000,                 // auto "Next" after a question ends; longer when there is a fact to read
   gainMs: 1300,                                   // how long "+score tier" stays visible
-  steps: [0, 500, 1100, 1800, 2500, 3200, 4000, 5000, 6000, 8000], // score needed to reach map stages 1..10
+  steps: [0, 300, 800, 1500, 2500, 3800, 5500, 7500, 10000, 14000], // score needed to reach map stages 1..10
 };
 const SIZES = [["~10⁻³⁵ m", -35], ["~10⁻²⁰ m", -20], ["~10⁻¹⁰ m", -10], ["~10⁻⁵ m", -5], ["~1 m", 0],
                ["~10³ m", 3], ["~10⁶ m", 6], ["~10¹² m", 12], ["~10¹⁵ m", 15], ["~10²⁰ m", 20]]; // [label, exponent of metres]
@@ -82,7 +84,7 @@ for (let e = -35; e <= 20; e++) { const M = e % 5 === 0;
   logRow += `<u class="${M ? "M" : ""}" style="left:${(e + 35) / 55 * 100}%">${M ? `<small>10${sup(e)}</small>` : ""}</u>`; }
 $("ruler").innerHTML = `<div class="log"><i id="fill"></i><em id="pin">0</em>${logRow}</div><p id="cap"></p><p id="rl"></p>`;
 const rl = () => $("rl").textContent = `${t("stage")} ${stage + 1} · ${t("stages")[stage]} · ${SIZES[stage][0]}`;
-const pinPct = s => s / CFG.max * 100;              // the pin moves at constant speed along the ruler
+const pinPct = s => Math.min(1, s / CFG.max) * 100;              // the pin moves at constant speed along the ruler
 function setScore(s) {
   score = s; let st = 0; CFG.steps.forEach((x, i) => { if (s >= x) st = i; });
   const p = pinPct(s);
@@ -140,12 +142,12 @@ function start(rand) { // rand = true: new random questions every time; false: t
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
 function ask() {
-  found = []; live = true; clearTimeout(adv);
+  found = []; hits = []; base = score; rejected = ""; live = true; clearTimeout(adv);
   const r = round[qi];
   $("qn").textContent = `${t("q")} ${qi + 1}/${round.length}`;
   $("prompt").textContent = lang === "ko" && r.ko ? r.ko : r.q;
-  $("chips").innerHTML = ""; $("gain").innerHTML = ""; $("next").textContent = t("done");
-  const i = $("ans"); i.disabled = false; i.value = ""; i.focus();
+  $("chips").innerHTML = ""; $("gain").innerHTML = ""; $("fact").innerHTML = "";
+  const i = $("ans"); i.disabled = false; i.value = ""; i.focus(); nextLabel();
   left = CFG.seconds * 1000; last = Date.now();
   clearInterval(timer); timer = setInterval(tick, 200); tick();
 }
@@ -155,20 +157,28 @@ function tick() { // "left" = time remaining
   const s = Math.ceil(left / 1000);
   $("timer").textContent = s + "s"; $("tbar").style.width = left / CFG.seconds / 10 + "%";
   if (left > 0 && left < 5000 && tick.s !== s) { tick.s = s; mallet(NOTES[s]); }
-  if (!left) finish();
+  if (!left) timeUp();
 }
+async function timeUp() { // whatever is still in the box counts
+  clearInterval(timer); const Q = round[qi]; $("ans").disabled = true;
+  if (pending) await pending;
+  if (live && round[qi] === Q && waiting()) await submit();
+  if (live && round[qi] === Q) finish();
+}
+const waiting = () => { const v = $("ans").value.trim(); return v && v !== rejected; }; // text that was not checked yet
+const nextLabel = () => { if (live) $("next").textContent = t(waiting() ? "enter" : "done"); };
 function finish() {
   if (!live) return;
   live = false; clearInterval(timer); $("ans").disabled = true;
   $("next").textContent = t(qi === round.length - 1 ? "results" : "next");
-  clearTimeout(adv); adv = setTimeout(advance, CFG.autoNextMs); // second button fires by itself
+  clearTimeout(adv); adv = setTimeout(advance, hits.length ? CFG.readMs : CFG.autoNextMs); // second button fires by itself
 }
 function advance() {
   clearTimeout(adv);
   if (++qi >= round.length) {
     $("final").textContent = score;
     $("reach").textContent = t("reach").replace("{n}", stage + 1).replace("{s}", t("stages")[stage]);
-    show("end"); beep(880, .4); endScreen(); Library.examples(round, answered); return;
+    show("end"); beep(880, .4); endScreen(); myAnswers(); Library.examples(round, answered); return;
   }
   ask();
 }
@@ -180,14 +190,27 @@ function say(html, color, keep) { // feedback line under the input
 }
 function bad(msg, typed) {
   const el = $("ans"); if (typed && live && !el.value) { el.value = typed; el.select(); } // keep the text, so a mistake can be fixed
+  rejected = typed || ""; nextLabel();
   el.classList.add("bad"); setTimeout(() => el.classList.remove("bad"), 350);
   say(msg, "#ff8a8a"); beep(160, .18, "sawtooth");
 }
-let busy = false, busyAt = 0;
-async function submit() { // look the answer up on Wikipedia
-  if (!live || busy) return;
+let busy = false, busyAt = 0, pending = null, rejected = "", hits = [], base = 0; // hits = right answers to this question, base = score before it
+const submit = () => pending || (pending = check().finally(() => pending = null));
+const wiki = title => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
+const factLine = h => `${safe(h.about)} <a href="${wiki(h.title)}" target="_blank" rel="noopener">Wikipedia</a>`;
+function drawHits() { // best answer first; returns what they are worth together
+  hits.sort((a, b) => b.T.points - a.T.points).forEach((h, i) => h.pts = Math.round(h.T.points * CFG.worth[i]));
+  $("chips").innerHTML = hits.map(h => `<span style="border-color:${h.T.color}99;background:${h.T.color}22">${safe(h.title)} <b style="color:${h.T.color}">+${h.pts}</b> <i>${h.T.code}</i></span>`).join("");
+  return hits.reduce((s, h) => s + h.pts, 0);
+}
+function myAnswers() { // end screen: everything you got right, with its fact
+  const all = round.flatMap(r => r.hits || []);
+  $("mine").innerHTML = all.length ? `<h3>${t("yours")}</h3>` + all.map(h => `<p><b>${safe(h.title)}</b> +${h.pts}<br>${factLine(h)}</p>`).join("") : "";
+}
+async function check() { // look the answer up on Wikipedia
+  if (!live) return;
   const el = $("ans"), v = el.value.trim(); if (!v) return;
-  el.value = ""; busy = true; busyAt = Date.now(); const myQ = qi, Q = round[qi];
+  el.value = ""; busy = true; busyAt = Date.now(); nextLabel(); const Q = round[qi];
   say(t("check"), "", true);
   try {
     const short = Q.short || {}, key = Object.keys(short).find(k => k.toLowerCase() === v.toLowerCase()); // "Au" -> "Gold"
@@ -196,23 +219,32 @@ async function submit() { // look the answer up on Wikipedia
     let r = await Wiki.check(known || v, Q.keywords);
     if (known && !key && r.status !== "ok") r = await Wiki.check(v, Q.keywords);
     if (r.status !== "ok" && !key) r = await Library.rescue(v, Q, r); // small spelling mistakes are fine
-    if (qi !== myQ) return;
+    if (round[qi] !== Q || !live) return;
     if (r.status === "none") return bad(t("nopage"), v);
     if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)), v);
     if (found.includes(r.title)) return bad(t("dup"));
-    found.push(r.title); (answered[qi] = answered[qi] || []).push(r.title); Library.found(r.title);
     const T = rarity(r.title, r.views, Q), c = T.color;
+    if (!key && T.points > CFG.surname.points && Library.surnameOnly(v, r.title, Q) && !(Library.entry(r.title)?.fame >= CFG.surname.fame))
+      return bad(t("whichone").replace("{t}", () => safe(v)), v); // Smith: there are many
+    found.push(r.title); (answered[qi] = answered[qi] || []).push(r.title); Library.found(r.title);
     if (!bestTier[qi] || T.points > bestTier[qi].points) bestTier[qi] = T; // rarest answer of this question
-    $("chips").insertAdjacentHTML("beforeend",
-      `<span style="border-color:${c}99;background:${c}22">${safe(r.title)} <b style="color:${c}">+${T.points}</b> <i>${T.code}</i></span>`);
-    say(`<b>+${T.points}</b> <i>${T.code} · ${lang === "ko" ? T.ko : T.name}</i>`, c);
-    beep(380 + T.points / 3); setScore(Math.min(CFG.max, score + T.points));
-    if (live) { left = CFG.afterAnswer * 1000; last = Date.now(); tick(); } // timer is set to 3 s
-  } catch (e) { if (qi === myQ) bad(t("neterr"), v); }
+    const hit = { title: r.title, about: r.about, T }; hits.push(hit); Q.hits = hits;
+    const total = base + drawHits(), gain = total - score; $("fact").innerHTML = factLine(hit);
+    say(`<b>+${gain}</b> <i>${T.code} · ${lang === "ko" ? T.ko : T.name}</i>`, c);
+    beep(380 + T.points / 3); setScore(total); rejected = "";
+    if (hits.length >= CFG.worth.length) return finish(); // this question is full
+    if (left > 0) { left = Math.min(CFG.seconds * 1000, left + CFG.bonus * 1000); last = Date.now(); }
+  } catch (e) { if (round[qi] === Q && live) bad(t("neterr"), v); }
   finally { busy = false; }
 }
 $("ans").onkeydown = e => { if (e.key === "Enter") e.isComposing ? setTimeout(submit, 50) : submit(); }; // Korean IME safe
-$("next").onclick = () => live ? finish() : advance();
+$("ans").oninput = nextLabel;
+$("next").onclick = async () => { // with text in the box it submits; with an empty box it ends the question
+  if (!live) return advance();
+  if (waiting()) { await submit(); if (live) $("ans").focus(); return; }
+  const Q = round[qi]; if (pending) await pending;
+  if (live && round[qi] === Q) finish();
+};
 $("play").onclick = () => start(true);
 $("rand").onclick = () => start(false); // the DAILY button
 $("again").onclick = () => start(true);

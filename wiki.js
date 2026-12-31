@@ -17,11 +17,19 @@ const Wiki = (() => {
   const PROPS = { prop: "extracts|categories|pageprops|langlinks", exintro: 1, explaintext: 1, exlimit: "max",
     cllimit: "max", clshow: "!hidden", ppprop: "disambiguation|wikibase-shortdesc", lllang: "en", lllimit: 1 };
 
+  const get = u => fetch(u, window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {}); // never wait forever
+  function about(p) { // one line about the page: its first sentence, without the (brackets)
+    let s = (p.extract || "").split("\n")[0]; for (let i = 0; i < 3; i++) s = s.replace(/\s*\([^()]*\)/g, "");
+    s = s.replace(/\s+([,.;])/g, "$1").replace(/\s+/g, " ").trim();
+    const m = s.match(/^.{40,}?[a-z0-9\])"”][.!?](?=\s+[A-Z]|$)/); if (m) { const more = s.slice(m[0].length).match(/^\s.{20,}?[a-z0-9\])"”][.!?](?=\s+[A-Z]|$)/); s = m[0] + (m[0].length < 70 && more ? more[0] : ""); }
+    if (s.length < 25) s = p.pageprops?.["wikibase-shortdesc"] || s;
+    return s.length > 200 ? s.slice(0, 200).replace(/\s+\S*$/, "") + "…" : s;
+  }
   const listing = p => "disambiguation" in (p.pageprops || {}); // a page that only lists meanings (Wikipedia marks it with an EMPTY value)
   async function api(host, params) {
     const u = `https://${host}/w/api.php?` + new URLSearchParams({ action: "query", format: "json", formatversion: 2,
       origin: "*", redirects: 1, ...PROPS, ...params });
-    const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status);
+    const r = await get(u); if (!r.ok) throw new Error("HTTP " + r.status);
     return ((await r.json()).query?.pages || []).filter(p => !p.missing && !p.invalid && p.ns === 0);
   }
   function lev(a, b) {
@@ -54,7 +62,7 @@ const Wiki = (() => {
     const now = new Date(), end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0)),
       start = new Date(Date.UTC(end.getUTCFullYear() - 1, end.getUTCMonth() + 1, 1)),
       f = d => d.toISOString().slice(0, 10).replace(/-/g, "") + "00";
-    const r = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(title.replace(/ /g, "_"))}/monthly/${f(start)}/${f(end)}`);
+    const r = await get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(title.replace(/ /g, "_"))}/monthly/${f(start)}/${f(end)}`);
     let v = 0;
     if (r.ok) { const it = (await r.json()).items || []; v = it.reduce((s, x) => s + x.views, 0) / (it.length || 1); }
     else if (r.status !== 404) throw new Error("HTTP " + r.status); // 404 = no recorded views
@@ -63,7 +71,7 @@ const Wiki = (() => {
   async function check(text, keys) {
     const c = await pages(text); if (!c.length) return { status: "none" };
     const p = c.find(x => fits(x, keys)); if (!p) return { status: "nofit", title: c[0].title };
-    return { status: "ok", title: p.title, views: await views(p.title) };
+    return { status: "ok", title: p.title, about: about(p), views: await views(p.title) };
   }
   /* ---------- Spelling: how far apart are two names? (0 = same; accents, spaces and capitals never count) ---------- */
   const SPECIAL = { "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th", "ð": "d" };
@@ -90,10 +98,10 @@ const Wiki = (() => {
     if (!titles.length) return null;
     const ps = await api(EN, { titles: titles.join("|") });
     const p = titles.map(x => ps.find(p => p.title === x)).find(p => p && !listing(p) && fits(p, keys));
-    return p ? { status: "ok", title: p.title, views: await views(p.title) } : null;
+    return p ? { status: "ok", title: p.title, about: about(p), views: await views(p.title) } : null;
   }
   async function similar(text, keys, max) { // Wikipedia's own typo-tolerant title search, for answers the library does not have
-    const r = await fetch(`https://${EN}/w/api.php?` + new URLSearchParams({ action: "opensearch", profile: "fuzzy", search: text.slice(0, 100), limit: 8, namespace: 0, format: "json", origin: "*" }));
+    const r = await get(`https://${EN}/w/api.php?` + new URLSearchParams({ action: "opensearch", profile: "fuzzy", search: text.slice(0, 100), limit: 8, namespace: 0, format: "json", origin: "*" }));
     if (!r.ok) return null;
     const a = plain(text);
     return pick(((await r.json())[1] || []).filter(x => gap(a, plain(x.replace(/\s*\(.*?\)$/, "")), max) < Infinity).slice(0, 5), keys);
