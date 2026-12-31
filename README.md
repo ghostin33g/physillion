@@ -10,6 +10,8 @@ This is an expanded version of the original [Physillion](https://github.com/Phys
 - 37 characters (up from 6), on all 10 stages
 - A searchable library of 6,354 physicists and 2,471 other entries, with a star on the ones you have found
 - Chemical elements can be answered with just the symbol, such as `Au` for gold
+- Small spelling mistakes are forgiven, and a surname is enough: `Enstien` counts as Albert Einstein
+- **Play** gives new random questions every time. **Daily** is the same set for everyone that day
 - "You could have said" examples at the end of each game
 - Fixes: speech bubbles now appear, the last background loads, and the "alpha" question checks for alpha
 

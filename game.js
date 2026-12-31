@@ -23,7 +23,7 @@ const t = k => I18N[lang][k];
 /* ---------- Popularity (average monthly Wikipedia views) -> rarity tier (thresholds in rarity.js) ---------- */
 const tierFor = v => Object.values(TIERS).sort((a, b) => b.minViews - a.minViews).find(x => v >= x.minViews);
 
-/* ---------- Seeded random: same questions for everyone on the same day ---------- */
+/* ---------- Seeded random: the DAILY game has the same questions for everyone on the same day ---------- */
 function rng(str) {
   let h = 1779033703 ^ str.length;
   for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
@@ -112,12 +112,21 @@ $("lang").onchange = e => { lang = e.target.value; try { localStorage.pcLang = l
 
 /* ---------- Game flow ---------- */
 const show = s => document.body.dataset.s = s;
-function start(rand) { // rand = true: completely random questions, ignores the daily seed
+let seen = []; try { seen = JSON.parse(localStorage.getItem("physillion.seen")) || []; } catch (e) {}
+function fresh(pool) { // questions not asked in recent games come first, so a new game never repeats the last one
+  const n = CFG.perRound, last = seen.slice(-n), unseen = pool.filter(q => !seen.includes(q.en));
+  const again = unseen.length < n, pick = (again ? [...unseen, ...pool.filter(q => seen.includes(q.en) && !last.includes(q.en)), ...pool.filter(q => last.includes(q.en))] : unseen).slice(0, n);
+  seen = [...(again ? last : seen), ...pick.map(q => q.en)]; // every question had its turn: start over
+  try { localStorage.setItem("physillion.seen", JSON.stringify(seen)); } catch (e) {}
+  return pick;
+}
+function start(rand) { // rand = true: new random questions every time; false: the daily game
   const pool = [...(window.PHYSILLION_QUESTIONS || [])].sort((a, b) => a.en < b.en ? -1 : 1);
   if (!pool.length) return alert("No questions found. Check questions.js");
   const r = rng(rand ? Math.random() + ":" + Date.now() : seed);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  round = pool.slice(0, CFG.perRound).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short }));
+  Library.load().catch(() => {}); // ready for misspelled answers
+  round = (rand ? fresh(pool) : pool.slice(0, CFG.perRound)).map(q => ({ q: q.en, ko: q.ko, keywords: q.keywords, lib: q.lib, short: q.short }));
   daily = !rand && seed === today(); bestTier = []; answered = []; // only today's seeded game counts for the streak
   qi = 0; stage = -1; setScore(0); show("game"); ask();
 }
@@ -132,7 +141,8 @@ function ask() {
   clearInterval(timer); timer = setInterval(tick, 200); tick();
 }
 function tick() { // "left" = time remaining
-  const n = Date.now(); left = Math.max(0, left - (n - last)); last = n;
+  const n = Date.now(); if (busy && n - busyAt < 5000) { last = n; return; } // the clock waits while an answer is being checked
+  left = Math.max(0, left - (n - last)); last = n;
   const s = Math.ceil(left / 1000);
   $("timer").textContent = s + "s"; $("tbar").style.width = left / CFG.seconds / 10 + "%";
   if (left > 0 && left < 5000 && tick.s !== s) { tick.s = s; mallet(NOTES[s]); }
@@ -159,22 +169,24 @@ function say(html, color, keep) { // feedback line under the input
   g.classList.remove("pop"); void g.offsetWidth; if (!keep) g.classList.add("pop");
   clearTimeout(gt); if (!keep) gt = setTimeout(() => g.innerHTML = "", CFG.gainMs);
 }
-function bad(msg) {
-  const el = $("ans"); el.classList.add("bad"); setTimeout(() => el.classList.remove("bad"), 350);
+function bad(msg, typed) {
+  const el = $("ans"); if (typed && live && !el.value) { el.value = typed; el.select(); } // keep the text, so a mistake can be fixed
+  el.classList.add("bad"); setTimeout(() => el.classList.remove("bad"), 350);
   say(msg, "#ff8a8a"); beep(160, .18, "sawtooth");
 }
-let busy = false;
+let busy = false, busyAt = 0;
 async function submit() { // look the answer up on Wikipedia
   if (!live || busy) return;
   const el = $("ans"), v = el.value.trim(); if (!v) return;
-  el.value = ""; busy = true; const myQ = qi;
+  el.value = ""; busy = true; busyAt = Date.now(); const myQ = qi, Q = round[qi];
   say(t("check"), "", true);
   try {
-    const short = round[qi].short || {}, key = Object.keys(short).find(k => k.toLowerCase() === v.toLowerCase()); // "Au" -> "Gold"
-    const r = await Wiki.check(key ? short[key] : v, round[qi].keywords);
+    const short = Q.short || {}, key = Object.keys(short).find(k => k.toLowerCase() === v.toLowerCase()); // "Au" -> "Gold"
+    let r = await Wiki.check(key ? short[key] : v, Q.keywords);
+    if (r.status !== "ok" && !key) r = await Library.rescue(v, Q, r); // small spelling mistakes are fine
     if (qi !== myQ) return;
-    if (r.status === "none") return bad(t("nopage"));
-    if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)));
+    if (r.status === "none") return bad(t("nopage"), v);
+    if (r.status === "nofit") return bad(t("nofit").replace("{t}", () => safe(r.title)), v);
     if (found.includes(r.title)) return bad(t("dup"));
     found.push(r.title); (answered[qi] = answered[qi] || []).push(r.title); Library.found(r.title);
     const T = tierFor(r.views), c = T.color;
@@ -184,13 +196,13 @@ async function submit() { // look the answer up on Wikipedia
     say(`<b>+${T.points}</b> <i>${T.code} · ${lang === "ko" ? T.ko : T.name}</i>`, c);
     beep(380 + T.points / 3); setScore(Math.min(CFG.max, score + T.points));
     if (live) { left = CFG.afterAnswer * 1000; last = Date.now(); tick(); } // timer is set to 3 s
-  } catch (e) { if (qi === myQ) bad(t("neterr")); }
+  } catch (e) { if (qi === myQ) bad(t("neterr"), v); }
   finally { busy = false; }
 }
 $("ans").onkeydown = e => { if (e.key === "Enter") e.isComposing ? setTimeout(submit, 50) : submit(); }; // Korean IME safe
 $("next").onclick = () => live ? finish() : advance();
-$("play").onclick = () => start(false);
-$("rand").onclick = () => start(true);
+$("play").onclick = () => start(true);
+$("rand").onclick = () => start(false); // the DAILY button
 $("again").onclick = () => start(true);
 $("info").onclick = () => $("modal").hidden = false;
 $("close").onclick = () => $("modal").hidden = true;

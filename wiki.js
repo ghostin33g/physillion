@@ -64,6 +64,39 @@ const Wiki = (() => {
     const p = c.find(x => fits(x, keys)); if (!p) return { status: "nofit", title: c[0].title };
     return { status: "ok", title: p.title, views: await views(p.title) };
   }
+  /* ---------- Spelling: how far apart are two names? (0 = same; accents, spaces and capitals never count) ---------- */
+  const SPECIAL = { "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th", "ð": "d" };
+  const plain = s => s.toLowerCase().replace(/[ßøłđæœıþð]/g, c => SPECIAL[c]).normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, "");
+  const sound = s => s.replace(/sch/g, "sh").replace(/ph/g, "f").replace(/ck|c|q/g, "k").replace(/y/g, "i").replace(/z/g, "s")
+    .replace(/oe/g, "o").replace(/ue/g, "u").replace(/(.)\1+/g, "$1"); // letters that sound alike
+  function typos(a, b) { // like lev, but two swapped letters are one mistake (Einstien)
+    let p2 = [], p = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) { const d = [i];
+      for (let j = 1; j <= b.length; j++) {
+        d[j] = Math.min(p[j] + 1, d[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[j] = Math.min(d[j], p2[j - 2] + 1); }
+      p2 = p; p = d; }
+    return p[b.length];
+  }
+  const allowed = n => n < 4 ? 0 : n < 7 ? 1 : n < 12 ? 2 : 3; // mistakes forgiven for a word of n letters
+  function gap(a, b, max) { // a, b already plain; Infinity = too different
+    if (a === b) return 0;
+    if (!max || Math.abs(a.length - b.length) > max + 2 || a.replace(/\D/g, "") !== b.replace(/\D/g, "")) return Infinity; // carbon-12 is not carbon-14
+    const d = Math.min(typos(a, b), typos(sound(a), sound(b)) + .5);
+    return d <= max ? d : Infinity;
+  }
+  async function pick(titles, keys) { // first of these pages that fits the category
+    if (!titles.length) return null;
+    const ps = await api(EN, { titles: titles.join("|") });
+    const p = titles.map(x => ps.find(p => p.title === x)).find(p => p && !p.pageprops?.disambiguation && fits(p, keys));
+    return p ? { status: "ok", title: p.title, views: await views(p.title) } : null;
+  }
+  async function similar(text, keys, max) { // Wikipedia's own typo-tolerant title search, for answers the library does not have
+    const r = await fetch(`https://${EN}/w/api.php?` + new URLSearchParams({ action: "opensearch", profile: "fuzzy", search: text.slice(0, 100), limit: 8, namespace: 0, format: "json", origin: "*" }));
+    if (!r.ok) return null;
+    const a = plain(text);
+    return pick(((await r.json())[1] || []).filter(x => gap(a, plain(x.replace(/\s*\(.*?\)$/, "")), max) < Infinity).slice(0, 5), keys);
+  }
   async function verify(list) { // [{ title, keys }] -> the ones that really fit, 20 pages per request
     const good = [];
     for (let i = 0; i < list.length; i += 20) {
@@ -72,5 +105,5 @@ const Wiki = (() => {
     }
     return good;
   }
-  return { check, verify };
+  return { check, verify, pick, similar, plain, gap, allowed };
 })();

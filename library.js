@@ -1,6 +1,7 @@
 /* library.js - the browsable library, and the "You could have said" examples on the end screen.
    The list itself is in library-data.js (from Wikidata, CC0). It is big, so it is only loaded when needed.
-   It never decides whether an answer is right: Wikipedia still does that (wiki.js).
+   It never decides whether an answer is right: Wikipedia still does that (wiki.js). It only helps to work out what a
+   misspelled answer was meant to be (rescue).
    A question in questions.js can point at the library with  lib: { ... }
      cat: "eq"        one of the categories in library-data.js     land: "de fr"   physicists from these countries
      flag: "n" / "w"  Nobel laureates in Physics / women           born: [a, b]    physicists born in these years
@@ -19,7 +20,7 @@ const Library = (() => {
       const s = document.createElement("script"); s.src = "library-data.js"; s.onerror = () => { loading = null; no(new Error("library-data.js")); };
       s.onload = () => {
         all = PEOPLE.map(([name, fame, born, land, flags, desc, title]) => ({ name, title: title || name, fame, born, land: land.split(" "), flags, desc, who: true, cats: [] }))
-          .concat(THINGS.map(([name, fame, cats, desc, alias, title]) => ({ name, title: title || name, fame, desc, cats: cats.split(" "), land: [], flags: "" })))
+          .concat(THINGS.map(([name, fame, cats, desc, alias, title]) => ({ name, title: title || name, fame, desc, alias: alias ? alias.split("|") : [], cats: cats.split(" "), land: [], flags: "" })))
           .sort((a, b) => b.fame - a.fame);
         ok(all);
       };
@@ -51,7 +52,28 @@ const Library = (() => {
         return p.length ? `<p><b>${esc(lang === "ko" && r.ko ? r.ko : r.q)}</b><br>${p.map(x => link(x.e.name, x.title)).join(" · ")}</p>` : ""; }).join("");
       if (rows) box.innerHTML = `<h3>${t("could")}</h3>` + rows;
     } catch (e) {} // offline or busy: the end screen simply has no examples
-  }  function draw() {
+  }
+
+  /* ---------- Misspelled answers ("Enstien", "Shrodinger") and surnames alone ("Curie") ---------- */
+  const TAIL = / (effect|laws?|equations?|principle|constant|number|theorem|experiment|paradox|telescope)$/i;
+  function names(e) { // every way to say this entry, ready to compare
+    if (e.keys) return e.keys;
+    const own = [e.name, e.title.replace(/\s*\([^)]*\)$/, ""), ...(e.alias || [])], w = e.name.split(" ");
+    const part = e.who ? [w.slice(-1)[0], w.slice(-2).join(" ")] : TAIL.test(e.name) ? [e.name.replace(TAIL, "")] : [];
+    return e.keys = { own: own.map(Wiki.plain), any: [...new Set([...own, ...part].map(Wiki.plain))] };
+  }
+  async function rescue(text, q, r) { // r = what Wikipedia said to the text as typed; returns a better result if there is one
+    const a = Wiki.plain(text); if (a.length < 3 || /[가-힣]/.test(text)) return r;
+    try { await load(); } catch (e) {}
+    const known = (all || []).some(e => names(e).own.includes(a)); // spelled right, just not an answer here: Proton is not a typo
+    const real = r.status === "nofit" && Wiki.plain(r.title) === a; // some other page has exactly this name: be careful
+    const max = known ? 0 : Math.min(Wiki.allowed(a.length), real ? 1 : 9);
+    const near = match(q.lib).map(e => ({ e, d: Math.min(...names(e).any.map(b => Wiki.gap(a, b, max))) }))
+      .filter(x => x.d < Infinity).sort((x, y) => x.d - y.d || y.e.fame - x.e.fame).slice(0, 5);
+    return await Wiki.pick(near.map(x => x.e.title), q.keywords) || (max && await Wiki.similar(text, q.keywords, max)) || r;
+  }
+
+  function draw() {
     const q = (window.PHYSILLION_QUESTIONS || [])[$("libpick").value], f = plain($("libfind").value.trim());
     const rows = (q ? match(q.lib) : all).filter(e => (!$("libmine").checked || got.has(bare(e.name))) && (!f || plain(e.name + " " + e.desc).includes(f)));
     $("libn").textContent = t("libn").replace("{p}", PEOPLE.length.toLocaleString()).replace("{t}", THINGS.length.toLocaleString()).replace("{r}", rows.length.toLocaleString());
@@ -69,5 +91,5 @@ const Library = (() => {
   $("libclose").onclick = () => $("library").hidden = true;
   $("libfind").oninput = $("libpick").onchange = $("libmine").onchange = () => { shown = PAGE; draw(); };
   $("libmore").onclick = () => { shown += PAGE; draw(); };
-  return { found, examples, match, load };
+  return { found, examples, match, load, rescue };
 })();
