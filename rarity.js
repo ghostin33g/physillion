@@ -1,6 +1,6 @@
 /* "emoji" = the square used in the shared result (U white, R blue, L orange, F purple, M red, O gold; no answer = black).
    RARITY TIERS - edit points / names / colors / thresholds here.
-   Rarity comes from Wikipedia popularity: average monthly page views of the English article (last 12 months).
+   Rarity comes from Wikipedia popularity: average monthly page views of the English article (last 60 days; library-data.js: adjusted to a whole year).
    A page gets the first tier (from the top) whose minViews it reaches. The less popular, the rarer.
    Two things can overrule that: PHYSILLION_KNOWN below, and  common / tiers  of a question in questions.js. */
 window.PHYSILLION_TIERS = {
@@ -13,7 +13,7 @@ window.PHYSILLION_TIERS = {
 };
 
 /* Everyday things (Solid, Second, Proton) are obvious answers even though few people look them up. What gives them away is
-   the number of Wikipedia languages that have a page about them (the rarity number in library-data.js):
+   the number of Wikipedia languages that have a page about them (the second number in library-data.js):
    with at least this many languages, an answer can not score more than that tier. */
 window.PHYSILLION_KNOWN = {
   people: [[150, "U"], [120, "R"]],

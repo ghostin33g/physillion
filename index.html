@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#070b18">
 <title>Physillion</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.wikipedia.org https://wikimedia.org https://hwzvscwciiguukwohkvy.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="style.css?v=1.8">
+<link rel="stylesheet" href="style.css?v=1.9">
 </head>
 <body data-s="home">
 <div id="map"></div>
@@ -32,6 +32,7 @@
 
 <section id="game" class="screen">
   <header class="hud">
+    <button class="ghost" id="quit" data-i="quit"></button>
     <span id="qn"></span>
     <span><em data-i="time"></em><b id="timer"></b></span>
     <span><em data-i="scores"></em><b id="score">0</b></span>
@@ -40,11 +41,13 @@
   <div class="card">
     <h2 id="prompt"></h2>
     <div class="bar"><i id="tbar"></i></div>
-    <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <div id="gain"></div>
+    <div class="say">
+      <input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" enterkeyhint="send" aria-labelledby="prompt">
+      <button id="next"></button>
+    </div>
+    <div id="gain" role="status"></div>
     <div id="chips"></div>
     <p id="fact"></p>
-    <button id="next"></button>
   </div>
 </section>
 
@@ -52,8 +55,10 @@
   <h2 data-i="final"></h2>
   <div id="final">0</div>
   <p id="reach"></p>
+  <div class="row"><button id="again" data-i="again"></button><button id="home2" class="ghost" data-i="home"></button></div>
+  <p id="streakEnd"></p>
   <div id="post" hidden>
-    <div id="postform" class="row"><input id="pname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Nickname"><button id="postgo" data-i="lbpost"></button></div>
+    <div id="postform" class="row"><input id="pname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Nickname"><button id="postgo" class="main" data-i="lbpost"></button></div>
     <p id="postmsg" role="status"></p>
     <button id="lbsee" class="ghost" data-i="lb"></button>
   </div>
@@ -63,8 +68,6 @@
     <button id="copyBtn" class="ghost" data-i="copy"></button>
     <a id="xBtn" class="ghost" data-i="shareX" target="_blank" rel="noopener"></a>
   </div>
-  <p id="streakEnd"></p>
-  <button id="again" data-i="again"></button>
   <div id="mine"></div>
   <div id="could"></div>
 </section>
@@ -73,58 +76,63 @@
 
 <small id="ver"></small>
 
-<div id="modal" hidden>
+<div id="modal" class="popup" role="dialog" aria-modal="true" aria-labelledby="modalT" hidden>
   <div class="card">
-    <h2 data-i="how"></h2>
+    <button class="x" data-close aria-label="Close">✕</button>
+    <h2 id="modalT" data-i="how"></h2>
     <p data-i="h1"></p><p data-i="h2"></p><p data-i="h3"></p><p data-i="h4"></p>
-    <button id="close" data-i="got"></button>
+    <button class="main" data-close data-i="got"></button>
   </div>
 </div>
 
-<div id="library" hidden>
+<div id="library" class="popup" role="dialog" aria-modal="true" aria-labelledby="libT" hidden>
   <div class="card">
-    <h2 data-i="library"></h2>
+    <button class="x" data-close aria-label="Close">✕</button>
+    <h2 id="libT" data-i="library"></h2>
     <p id="libn"></p>
     <input id="libfind" type="search" autocomplete="off" spellcheck="false" aria-label="Search">
     <select id="libpick" class="ghost" aria-label="Category"></select>
     <label><input type="checkbox" id="libmine"> <span data-i="libmine"></span></label>
     <ul id="librows"></ul>
-    <div class="row"><button id="libmore" class="ghost" data-i="libmore"></button><button id="libclose" data-i="got"></button></div>
+    <div class="row"><button id="libmore" class="ghost" data-i="libmore"></button><button class="main" data-close data-i="got"></button></div>
   </div>
 </div>
 
-<div id="board" hidden>
+<div id="board" class="popup" role="dialog" aria-modal="true" aria-labelledby="lbT" hidden>
   <div class="card">
-    <h2 data-i="lb"></h2>
+    <button class="x" data-close aria-label="Close">✕</button>
+    <h2 id="lbT" data-i="lb"></h2>
     <div class="row"><button id="lbday" class="ghost" data-i="lbdaily"></button><button id="lball" class="ghost" data-i="lbrandom"></button></div>
     <p id="lbn"></p>
     <ol id="lbrows"></ol>
-    <button id="lbclose" data-i="got"></button>
+    <button class="main" data-close data-i="got"></button>
   </div>
 </div>
 
-<div id="loginbox" hidden>
+<div id="loginbox" class="popup" role="dialog" aria-modal="true" aria-labelledby="loginH" hidden>
   <div class="card">
-    <h2 data-i="loginT"></h2>
+    <h2 id="loginH" data-i="loginT"></h2>
     <p data-i="loginP"></p>
-    <input id="uname" maxlength="20" autocomplete="nickname" spellcheck="false">
-    <button id="loginGo" data-i="loginGo"></button>
-    <button id="loginX" class="ghost" data-i="cancel"></button>
+    <input id="uname" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Nickname">
+    <p id="loginmsg" role="status"></p>
+    <button id="loginGo" class="main" data-i="loginGo"></button>
+    <button id="loginX" class="ghost" data-close data-i="cancel"></button>
   </div>
 </div>
 
-<script src="version.js?v=1.8"></script>
-<script src="questions.js?v=1.8"></script>
-<script src="rarity.js?v=1.8"></script>
-<script src="wiki.js?v=1.8"></script>
-<script src="account.js?v=1.8"></script>
-<script src="lang.js?v=1.8"></script>
-<script src="backgrounds.js?v=1.8"></script>
-<script src="characters.js?v=1.8"></script>
-<script src="bubbles.js?v=1.8"></script>
-<script src="critters.js?v=1.8"></script>
-<script src="game.js?v=1.8"></script>
-<script src="library.js?v=1.8"></script>
-<script src="board.js?v=1.8"></script>
+<script src="version.js?v=1.9"></script>
+<script src="questions.js?v=1.9"></script>
+<script src="rarity.js?v=1.9"></script>
+<script src="wiki.js?v=1.9"></script>
+<script src="account.js?v=1.9"></script>
+<script src="lang.js?v=1.9"></script>
+<script src="backgrounds.js?v=1.9"></script>
+<script src="characters.js?v=1.9"></script>
+<script src="bubbles.js?v=1.9"></script>
+<script src="critters.js?v=1.9"></script>
+<script src="game.js?v=1.9"></script>
+<script src="library.js?v=1.9"></script>
+<script src="judge.js?v=1.9"></script>
+<script src="board.js?v=1.9"></script>
 </body>
 </html>
